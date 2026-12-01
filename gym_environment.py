@@ -125,7 +125,6 @@ class PacmanGymEnv(gym.Env):
             raise ValueError(f"Invalid action: {action!r}")
         action = Action(int(action))
 
-        cfg = self.settings
         old = self.state
         self.steps += 1
 

@@ -27,10 +27,11 @@ class Trainer:
             environment,
             max_episode_steps=self.settings.max_steps_per_episode,
         )
-        self.planner = planner or SafePelletPlanner(environment.maze, ghost_settings=environment.settings.ghosts)
+        self.planner = planner or SafePelletPlanner(environment.maze)
 
     @staticmethod
     def _state_potential(state) -> float:
+        del state
         # The requested reward function is used without additional shaping.
         return 0.0
 
