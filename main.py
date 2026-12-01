@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 
 from config import GameSettings, LearningSettings, MAZE_ROWS, Q_TABLE_PATH
-from environment import PacmanEnvironment
+from gym_environment import PacmanGymEnv
 from maze import Maze
 from q_agent import QLearningAgent
 from trainer import Trainer
@@ -42,7 +42,7 @@ def build_parser() -> argparse.ArgumentParser:
 def run_training(args) -> None:
     maze = Maze(MAZE_ROWS)
     game_settings = GameSettings()
-    environment = PacmanEnvironment(maze, game_settings, seed=args.seed)
+    environment = PacmanGymEnv(maze, game_settings, seed=args.seed)
     save_path = PROJECT_DIR / Q_TABLE_PATH
     defaults = LearningSettings()
 

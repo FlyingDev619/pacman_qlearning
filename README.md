@@ -27,29 +27,26 @@ Wall penalty replaces the normal movement penalty; they are not added together. 
 
 ## Gymnasium interface
 
-Training uses Gymnasium's environment API through `PacmanGymEnv`. Its action
-space is `Discrete(4)` (the existing UP, DOWN, LEFT, RIGHT order), and its
-observation is a `Dict` containing Pac-Man and ghost coordinates plus the pellet
-grid. Rewards remain the values defined above, and Gymnasium reports terminal
-games separately from time-limit truncations.
+The simulation and Gymnasium API are implemented together in
+`PacmanGymEnv`. Its action space is `Discrete(4)` (the existing UP, DOWN, LEFT,
+RIGHT order), and its observation is a `Dict` containing Pac-Man and ghost
+coordinates plus the pellet grid. Rewards remain the values defined above, and
+Gymnasium reports terminal games separately from time-limit truncations.
 
 The tabular `QLearningAgent` remains project code because Gymnasium provides the
-environment interface, not a Q-learning policy. The trainer converts Gymnasium
-observations into the existing `GameState`, preserving the Q-table keys and
-learning updates. The Pygame play interface continues using the same game
-simulation.
+environment interface, not a Q-learning policy. Training and the Pygame play
+interface use the same Gymnasium environment and existing `GameState`, so the
+Q-table keys and learning updates are unchanged.
 
 Install dependencies with `pip install -r requirements.txt`. To use the
 Gymnasium API directly:
 
 ```python
 from config import GameSettings, MAZE_ROWS
-from environment import PacmanEnvironment
 from gym_environment import PacmanGymEnv
 from maze import Maze
 
-game = PacmanEnvironment(Maze(MAZE_ROWS), GameSettings())
-env = PacmanGymEnv(game)
+env = PacmanGymEnv(Maze(MAZE_ROWS), GameSettings())
 observation, info = env.reset(seed=7)
 observation, reward, terminated, truncated, info = env.step(3)  # RIGHT
 env.close()

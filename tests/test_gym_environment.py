@@ -4,47 +4,34 @@ import gymnasium
 
 from actions import Action
 from config import GameSettings, MAZE_ROWS
-from environment import PacmanEnvironment
 from gym_environment import PacmanGymEnv
 from maze import Maze
+from q_agent import QLearningAgent
 
 
 class PacmanGymEnvironmentTests(unittest.TestCase):
     def make_game(self, seed):
-        return PacmanEnvironment(Maze(MAZE_ROWS), GameSettings(), seed=seed)
+        return PacmanGymEnv(Maze(MAZE_ROWS), GameSettings(), seed=seed)
 
-    def test_observations_and_transitions_match_the_existing_game(self):
-        game = self.make_game(seed=10)
-        reference = self.make_game(seed=123)
-        env = PacmanGymEnv(game)
-
+    def test_reset_and_step_follow_gymnasium_api(self):
+        env = self.make_game(seed=123)
         observation, info = env.reset(seed=123)
         self.assertEqual(info, {})
         self.assertTrue(env.observation_space.contains(observation))
-        self.assertEqual(
-            game.state_encoder.from_observation(observation),
-            game.state,
-        )
+        self.assertEqual(env.state.pacman, (1, 1))
 
-        for action in (Action.RIGHT, Action.DOWN, Action.LEFT, Action.UP):
-            observation, reward, terminated, truncated, info = env.step(int(action))
-            expected_state, expected_reward, expected_done, expected_info = (
-                reference.step(action)
-            )
-            self.assertEqual(
-                game.state_encoder.from_observation(observation),
-                expected_state,
-            )
-            self.assertEqual(reward, expected_reward)
-            self.assertEqual(terminated, expected_done)
-            self.assertFalse(truncated)
-            self.assertEqual(info, expected_info)
-            if terminated:
-                break
+        observation, reward, terminated, truncated, info = env.step(int(Action.RIGHT))
+
+        self.assertEqual(env.state.pacman, (2, 1))
+        self.assertTrue(env.observation_space.contains(observation))
+        self.assertEqual(reward, 9.0)
+        self.assertFalse(terminated)
+        self.assertFalse(truncated)
+        self.assertTrue(info["pellet_eaten"])
 
     def test_time_limit_reports_truncation(self):
         env = gymnasium.wrappers.TimeLimit(
-            PacmanGymEnv(self.make_game(seed=7)),
+            self.make_game(seed=7),
             max_episode_steps=1,
         )
         env.reset(seed=7)
@@ -53,6 +40,13 @@ class PacmanGymEnvironmentTests(unittest.TestCase):
 
         self.assertFalse(terminated)
         self.assertTrue(truncated)
+
+    def test_greedy_ties_still_choose_the_first_action(self):
+        env = self.make_game(seed=7)
+        agent = QLearningAgent()
+        agent.q_table[env.state.q_key()] = [1.0, 3.0, 3.0, 0.0]
+
+        self.assertEqual(agent.greedy_action(env.state), Action.DOWN)
 
 
 if __name__ == "__main__":

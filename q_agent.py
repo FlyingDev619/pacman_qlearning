@@ -56,14 +56,15 @@ class QLearningAgent:
         After creation, all action selection is performed using Q-values.
         """
         key = state.q_key()
-        if key not in self.q_table:
+        values = self.q_table.get(key)
+        if values is None:
             if preferred_action is None:
-                self.q_table[key] = [0.0 for _ in ALL_ACTIONS]
+                values = [0.0] * len(ALL_ACTIONS)
             else:
-                values = [self.other_initial_action_value for _ in ALL_ACTIONS]
+                values = [self.other_initial_action_value] * len(ALL_ACTIONS)
                 values[int(preferred_action)] = self.preferred_action_value
-                self.q_table[key] = values
-        return self.q_table[key]
+            self.q_table[key] = values
+        return values
 
     def choose_action(
         self,
@@ -99,9 +100,7 @@ class QLearningAgent:
             if preferred_action is None:
                 return Action.UP
             return preferred_action
-        best_value = max(values)
-        best_indices = [i for i, value in enumerate(values) if value == best_value]
-        return Action(best_indices[0])
+        return Action(max(range(len(values)), key=values.__getitem__))
 
     def learn(
         self,

@@ -15,7 +15,7 @@ from config import (
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
 )
-from environment import PacmanEnvironment
+from gym_environment import PacmanGymEnv
 from maze import Maze
 from planner import SafePelletPlanner
 from q_agent import QLearningAgent
@@ -222,7 +222,7 @@ class PacmanUI:
         self.number_font = pygame.font.SysFont("arial", 30, bold=True)
 
         self.maze = maze
-        self.environment = PacmanEnvironment(maze, settings)
+        self.environment = PacmanGymEnv(maze, settings)
         self.board = GameBoard(maze)
         self.planner = SafePelletPlanner(maze)
         self.agent_path = PROJECT_DIR / Q_TABLE_PATH
@@ -346,7 +346,7 @@ class PacmanUI:
         self.manual_mode = True
         self.clock_active = True
         self.pacman_direction = action
-        _, _, done, info = self.environment.step(action)
+        _, _, done, _, info = self.environment.step(int(action))
         if done:
             self._handle_terminal(info)
         else:
@@ -366,7 +366,7 @@ class PacmanUI:
             preferred_action=route_prior,
         )
         self.pacman_direction = action
-        _, _, done, info = self.environment.step(action)
+        _, _, done, _, info = self.environment.step(int(action))
         if done:
             self.autoplay = False
             self.clock_active = False

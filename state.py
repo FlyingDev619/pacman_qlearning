@@ -98,16 +98,3 @@ class StateEncoder:
             nearest_pellet_direction=self._nearest_pellet_direction(pacman, pellets),
             pellets=pellets,
         )
-
-    def from_observation(self, observation) -> GameState:
-        """Rebuild the tabular state from a Gymnasium observation."""
-        pacman = (int(observation["pacman"][0]), int(observation["pacman"][1]))
-        chaser = (int(observation["chaser"][0]), int(observation["chaser"][1]))
-        ambusher = (int(observation["ambusher"][0]), int(observation["ambusher"][1]))
-        pellet_map = observation["pellets"]
-        pellets = 0
-        for position in self.maze.open_cells:
-            x, y = position
-            if pellet_map[y][x]:
-                pellets |= self.maze.bit_for(position)
-        return self.encode(pacman, chaser, ambusher, pellets)
