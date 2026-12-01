@@ -25,6 +25,36 @@ The environment still tracks previous action and ghost movement clocks internall
 
 Wall penalty replaces the normal movement penalty; they are not added together. Extra potential-based reward shaping is disabled.
 
+## Gymnasium interface
+
+Training uses Gymnasium's environment API through `PacmanGymEnv`. Its action
+space is `Discrete(4)` (the existing UP, DOWN, LEFT, RIGHT order), and its
+observation is a `Dict` containing Pac-Man and ghost coordinates plus the pellet
+grid. Rewards remain the values defined above, and Gymnasium reports terminal
+games separately from time-limit truncations.
+
+The tabular `QLearningAgent` remains project code because Gymnasium provides the
+environment interface, not a Q-learning policy. The trainer converts Gymnasium
+observations into the existing `GameState`, preserving the Q-table keys and
+learning updates. The Pygame play interface continues using the same game
+simulation.
+
+Install dependencies with `pip install -r requirements.txt`. To use the
+Gymnasium API directly:
+
+```python
+from config import GameSettings, MAZE_ROWS
+from environment import PacmanEnvironment
+from gym_environment import PacmanGymEnv
+from maze import Maze
+
+game = PacmanEnvironment(Maze(MAZE_ROWS), GameSettings())
+env = PacmanGymEnv(game)
+observation, info = env.reset(seed=7)
+observation, reward, terminated, truncated, info = env.step(3)  # RIGHT
+env.close()
+```
+
 ## Ghost speed
 
 Each ghost independently moves at 2/3 (66.67%, approximately 66%) of Pac-Man's movement rate: two ghost movement events for every three Pac-Man turns on average. Their movement clocks are staggered.

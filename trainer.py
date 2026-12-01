@@ -1,10 +1,12 @@
 """Fast, headless, route-guided tabular Q-learning and evaluation."""
 from pathlib import Path
-import random
 from typing import Optional
+
+import gymnasium
 
 from config import LearningSettings
 from environment import PacmanEnvironment
+from gym_environment import PacmanGymEnv
 from planner import SafePelletPlanner
 from q_agent import QLearningAgent
 
@@ -22,6 +24,10 @@ class Trainer:
         self.agent = agent
         self.save_path = Path(save_path)
         self.settings = settings or LearningSettings()
+        self.gym_environment = gymnasium.wrappers.TimeLimit(
+            PacmanGymEnv(environment),
+            max_episode_steps=self.settings.max_steps_per_episode,
+        )
         self.planner = planner or SafePelletPlanner(environment.maze, ghost_settings=environment.settings.ghosts)
 
     @staticmethod
@@ -42,31 +48,32 @@ class Trainer:
             # Fixed per-episode seeds make runs reproducible while still giving
             # each episode a different ghost random sequence.
             episode_seed = 10_000 + self.agent.episodes_trained
-            state = self.environment.reset(seed=episode_seed)
+            observation, _ = self.gym_environment.reset(seed=episode_seed)
+            state = self.environment.state_encoder.from_observation(observation)
             episode_reward = 0.0
             won = False
             episode_steps = 0
 
-            for step_index in range(self.settings.max_steps_per_episode):
+            for _ in range(self.settings.max_steps_per_episode):
                 route_prior = self.planner.choose_action(state)
                 action = self.agent.choose_action(
                     state,
                     explore=True,
                     preferred_action=route_prior,
                 )
-                next_state, reward, done, info = self.environment.step(action)
+                next_observation, reward, terminated, truncated, info = (
+                    self.gym_environment.step(int(action))
+                )
+                next_state = self.environment.state_encoder.from_observation(next_observation)
                 episode_steps += 1
                 episode_reward += reward
                 steps_this_run += 1
                 self.agent.total_training_steps += 1
 
-                truncated = (
-                    step_index == self.settings.max_steps_per_episode - 1 and not done
-                )
+                terminal = terminated or truncated
                 next_prior = (
-                    None if done or truncated else self.planner.choose_action(next_state)
+                    None if terminal else self.planner.choose_action(next_state)
                 )
-                terminal = done or truncated
                 next_potential = 0.0 if terminal else self._state_potential(next_state)
                 shaping = self.settings.potential_shaping_weight * (
                     self.agent.gamma * next_potential - self._state_potential(state)
@@ -91,10 +98,8 @@ class Trainer:
                         f"epsilon={self.agent.epsilon:.4f}",
                         flush=True,
                     )
-                if done:
-                    won = bool(info["won"])
-                    break
-                if truncated:
+                if terminal:
+                    won = bool(info["won"]) if terminated else False
                     break
 
             self.agent.finish_episode(won)
@@ -117,7 +122,9 @@ class Trainer:
                 block_episodes = 0
                 block_wins = 0
                 block_rewards = 0.0
-                self.agent.save(self.save_path, self.environment.maze.signature())
+                self.agent.save(
+                    self.save_path, self.environment.maze.signature()
+                )
                 print(
                     f"Saved one Q-table file: {self.save_path} "
                     f"(episodes={self.agent.episodes_trained:,}, "
@@ -160,17 +167,22 @@ class Trainer:
         if episodes <= 0:
             raise ValueError("evaluation episodes must be greater than zero")
 
-        evaluation_environment = PacmanEnvironment(
+        evaluation_game = PacmanEnvironment(
             self.environment.maze,
             self.environment.settings,
             seed=seed,
+        )
+        evaluation_environment = gymnasium.wrappers.TimeLimit(
+            PacmanGymEnv(evaluation_game),
+            max_episode_steps=self.settings.max_steps_per_episode,
         )
         wins = 0
         total_steps = 0
         total_remaining = 0
 
         for episode_index in range(episodes):
-            state = evaluation_environment.reset(seed=seed + episode_index)
+            observation, _ = evaluation_environment.reset(seed=seed + episode_index)
+            state = evaluation_game.state_encoder.from_observation(observation)
             info = {"won": False, "remaining_pellets": state.remaining_pellets, "steps": 0}
 
             for _ in range(self.settings.max_steps_per_episode):
@@ -179,8 +191,11 @@ class Trainer:
                     state,
                     preferred_action=route_prior,
                 )
-                state, _, done, info = evaluation_environment.step(action)
-                if done:
+                observation, _, terminated, truncated, info = (
+                    evaluation_environment.step(int(action))
+                )
+                state = evaluation_game.state_encoder.from_observation(observation)
+                if terminated or truncated:
                     break
 
             wins += int(bool(info["won"]))
