@@ -38,22 +38,12 @@ class Maze:
     def is_open(self, position: Position) -> bool:
         return position in self._open_set
 
-    def is_wall(self, position: Position) -> bool:
-        return not self.is_open(position)
-
-    def bit_at(self, position: Position) -> int:
-        """Return the pellet bit corresponding to a maze cell."""
-        return self.bit_for(position)
-
     def bit_for(self, position: Position) -> int:
         x, y = position
         return 1 << (y * self.width + x)
 
     def pellet_mask(self) -> int:
-        mask = 0
-        for position in self.open_cells:
-            mask |= self.bit_for(position)
-        return mask
+        return self.full_pellet_mask
 
     def neighbors(self, position: Position) -> List[Position]:
         x, y = position

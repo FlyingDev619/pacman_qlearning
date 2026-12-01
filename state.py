@@ -1,10 +1,9 @@
 """Compact tabular state encoder for the requested Pac-Man observation."""
-from collections import deque
 from dataclasses import dataclass
 from enum import IntFlag
 from typing import Optional, Tuple
 
-from actions import ACTION_DELTAS, Action
+from actions import Action
 
 Position = Tuple[int, int]
 STATE_SCHEMA = "pacman-chaser-ambusher-positions_4x4-cell-status_nearest-pellet-direction_v7"
@@ -73,28 +72,14 @@ class StateEncoder:
                 result.append(int(status))
         return tuple(result)
 
-    def _nearest_pellet_direction(self, start, pellets):
-        if not pellets:
-            return None
-        queue = deque([(start, None)])
-        visited = {start}
-        while queue:
-            pos, first_action = queue.popleft()
-            if pos != start and pellets & self.maze.bit_for(pos):
-                return first_action
-            for action, (dx, dy) in ACTION_DELTAS.items():
-                neighbor = (pos[0] + dx, pos[1] + dy)
-                if neighbor not in visited and self.maze.is_open(neighbor):
-                    visited.add(neighbor)
-                    queue.append((neighbor, action if first_action is None else first_action))
-        return None
-
     def encode(self, pacman, chaser, ambusher, pellets):
         return GameState(
             pacman=pacman,
             chaser=chaser,
             ambusher=ambusher,
             local_view=self.local_view(pacman, chaser, ambusher, pellets),
-            nearest_pellet_direction=self._nearest_pellet_direction(pacman, pellets),
+            nearest_pellet_direction=self.maze.nearest_pellet_direction(
+                pacman, pellets
+            ),
             pellets=pellets,
         )

@@ -172,7 +172,9 @@ class QLearningAgent:
         path: str | Path,
         expected_maze_signature: str,
         seed: Optional[int] = 67,
+        allow_maze_mismatch: bool = False,
     ) -> "QLearningAgent":
+        """Load a compatible Q-table, optionally allowing a different maze."""
         source = Path(path)
         with source.open("r", encoding="utf-8") as file:
             payload = json.load(file)
@@ -181,7 +183,10 @@ class QLearningAgent:
                 "Saved Q-table uses an older or incompatible state representation; "
                 "start a fresh training run with --fresh."
             )
-        if payload.get("maze_signature") != expected_maze_signature:
+        if (
+            payload.get("maze_signature") != expected_maze_signature
+            and not allow_maze_mismatch
+        ):
             raise ValueError("Saved Q-table belongs to a different maze layout")
         if payload.get("action_order") != [action.name for action in ALL_ACTIONS]:
             raise ValueError("Saved Q-table action order does not match this project")

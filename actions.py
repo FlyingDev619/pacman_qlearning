@@ -16,11 +16,4 @@ ACTION_DELTAS = {
     Action.RIGHT: (1, 0),
 }
 
-ACTION_NAMES = {
-    Action.UP: "UP",
-    Action.DOWN: "DOWN",
-    Action.LEFT: "LEFT",
-    Action.RIGHT: "RIGHT",
-}
-
 ALL_ACTIONS = tuple(Action)

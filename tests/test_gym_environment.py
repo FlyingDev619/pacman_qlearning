@@ -1,4 +1,6 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 import gymnasium
 
@@ -19,6 +21,7 @@ class PacmanGymEnvironmentTests(unittest.TestCase):
         self.assertEqual(info, {})
         self.assertTrue(env.observation_space.contains(observation))
         self.assertEqual(env.state.pacman, (1, 1))
+        self.assertEqual(env.state.nearest_pellet_direction, Action.DOWN)
 
         observation, reward, terminated, truncated, info = env.step(int(Action.RIGHT))
 
@@ -47,6 +50,23 @@ class PacmanGymEnvironmentTests(unittest.TestCase):
         agent.q_table[env.state.q_key()] = [1.0, 3.0, 3.0, 0.0]
 
         self.assertEqual(agent.greedy_action(env.state), Action.DOWN)
+
+    def test_q_table_can_be_loaded_for_a_different_maze_when_allowed(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "q_table.json"
+            original = QLearningAgent()
+            original.save(path, maze_signature="original-maze")
+
+            with self.assertRaisesRegex(ValueError, "different maze layout"):
+                QLearningAgent.load(path, expected_maze_signature="new-maze")
+
+            loaded = QLearningAgent.load(
+                path,
+                expected_maze_signature="new-maze",
+                allow_maze_mismatch=True,
+            )
+
+        self.assertEqual(loaded.q_table, original.q_table)
 
 
 if __name__ == "__main__":

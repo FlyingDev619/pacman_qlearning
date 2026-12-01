@@ -14,7 +14,6 @@ class ChaserGhost(Ghost):
     """Chases Pac-Man with behavior_rate probability; otherwise wanders."""
 
     def next_position(self, maze, pacman, previous_action, rng) -> Position:
-        del previous_action
         legal = maze.neighbors(self.position)
         if not legal:
             return self.position

@@ -227,7 +227,8 @@ class PacmanUI:
         self.planner = SafePelletPlanner(maze)
         self.agent_path = PROJECT_DIR / Q_TABLE_PATH
         self.agent: Optional[QLearningAgent] = None
-        self._load_agent(show_message=False)
+        self.message = "Press START AGENT or use the arrow keys."
+        self._load_agent(show_message=True)
 
         self.autoplay = False
         self.manual_mode = False
@@ -238,7 +239,6 @@ class PacmanUI:
         self.elapsed_seconds = 0.0
         self.last_clock_tick = pygame.time.get_ticks()
         self.clock_active = False
-        self.message = "Press START AGENT or use the arrow keys."
         self._distance_cache_step = -1
         self._ghost_distances = (None, None)
 
@@ -259,9 +259,13 @@ class PacmanUI:
             self.agent = QLearningAgent.load(
                 self.agent_path,
                 expected_maze_signature=self.maze.signature(),
+                allow_maze_mismatch=True,
             )
             if show_message:
-                self.message = "Saved agent loaded and ready."
+                self.message = (
+                    "Saved agent loaded without checking maze compatibility; "
+                    "it may perform poorly."
+                )
         except FileNotFoundError:
             self.agent = None
             if show_message:
