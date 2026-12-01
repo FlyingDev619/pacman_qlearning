@@ -1,0 +1,56 @@
+# Pac-Man Tabular Q-Learning
+
+## Q-learning state (schema v7)
+
+The Q-table key contains only the requested observation:
+- Pac-Man's exact grid position
+- Chaser's exact grid position
+- Ambusher's exact grid position
+- A 4x4 local cell-status view (wall, pellet, chaser, ambusher bit flags)
+- Direction to the nearest remaining pellet, found with maze-aware BFS
+
+A 4x4 view cannot be perfectly symmetric around one cell. The implementation uses offsets `-1, 0, 1, 2` on each axis, placing Pac-Man in one of the four central cells. The complete pellet bitmask remains available to the environment and route planner, but is not part of the Q-table key. The state does not include previous action, ghost movement phase/timing, ghost direction/bearing, ghost-distance bands, pellet-distance bands, global pellet masks, or progress bands.
+
+The environment still tracks previous action and ghost movement clocks internally because they are required to simulate ambusher behavior and movement. They are not features in `GameState.q_key()`.
+
+## Rewards
+
+| Event | Reward |
+|---|---:|
+| Eat pellet | +10 |
+| Win | +500 |
+| Get caught | -300 |
+| Hit wall | -5 |
+| Normal move | -1 |
+
+Wall penalty replaces the normal movement penalty; they are not added together. Extra potential-based reward shaping is disabled.
+
+## Ghost speed
+
+Each ghost independently moves at 2/3 (66.67%, approximately 66%) of Pac-Man's movement rate: two ghost movement events for every three Pac-Man turns on average. Their movement clocks are staggered.
+
+## Training
+
+This project uses tabular Q-learning, not DQN. Training is headless and does not require Pygame.
+
+```bash
+python main.py train --fresh --target-win-rate 0.85 --eval-episodes 300 --eval-every 500 --max-total-episodes 100000
+```
+
+Resume from the saved Q-table:
+
+```bash
+python main.py train --resume --target-win-rate 0.85 --eval-episodes 300 --eval-every 500 --max-total-episodes 100000
+```
+
+The target is considered reached only when a separate greedy evaluation wins at least 85% of 300 games. Checkpoints are saved to `data/q_table.json`.
+
+## Current checkpoint
+
+The included Q-table uses schema v7 and contains 10,800 completed training episodes and 1,085,007 states. The latest independent greedy evaluation (300 games, seed 90,000) was 215 wins / 300 = 71.67%. The requested 85% target was not reached despite continued training; do not treat the training win rate as the evaluation win rate. The restricted observation omits global pellet layout and ghost timing, so different underlying situations can share one Q-table key, limiting tabular learning.
+
+## Play
+
+```bash
+python main.py play
+```
