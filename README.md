@@ -23,7 +23,7 @@ The environment still tracks previous action and ghost movement clocks internall
 | Hit wall | -5 |
 | Normal move | -1 |
 
-Wall penalty replaces the normal movement penalty; they are not added together. Extra potential-based reward shaping is disabled.
+Wall penalty replaces the normal movement penalty; they are not added together. Rewards are used without potential-based shaping.
 
 ## Gymnasium interface
 

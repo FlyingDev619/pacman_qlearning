@@ -29,12 +29,6 @@ class Trainer:
         )
         self.planner = planner or SafePelletPlanner(environment.maze)
 
-    @staticmethod
-    def _state_potential(state) -> float:
-        del state
-        # The requested reward function is used without additional shaping.
-        return 0.0
-
     def train(self, episodes: int) -> QLearningAgent:
         if episodes <= 0:
             raise ValueError("episodes must be greater than zero")
@@ -74,14 +68,10 @@ class Trainer:
                 next_prior = (
                     None if terminal else self.planner.choose_action(next_state)
                 )
-                next_potential = 0.0 if terminal else self._state_potential(next_state)
-                shaping = self.settings.potential_shaping_weight * (
-                    self.agent.gamma * next_potential - self._state_potential(state)
-                )
                 self.agent.learn(
                     state,
                     action,
-                    reward + shaping,
+                    reward,
                     next_state,
                     terminal=terminal,
                     next_preferred_action=next_prior,

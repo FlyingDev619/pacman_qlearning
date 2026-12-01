@@ -70,7 +70,6 @@ class LearningSettings:
     preferred_action_value: float = 20.0
     other_initial_action_value: float = -20.0
     prefer_route_during_exploration: float = 0.5
-    potential_shaping_weight: float = 0.0
 
 
 WINDOW_WIDTH = 1180

@@ -28,7 +28,8 @@ class SafePelletPlanner:
         self.risk_weight = float(risk_weight)
         self.avoid_radius = int(avoid_radius)
 
-    def _route_action(self, state: GameState) -> Action:
+    def choose_action(self, state: GameState) -> Action:
+        """Return the lowest-risk weighted-Dijkstra pellet route action."""
         pacman = state.pacman
         ghosts = (state.chaser, state.ambusher)
         chaser_distances = self.maze.distance_map(state.chaser)
@@ -74,7 +75,3 @@ class SafePelletPlanner:
         if escape_options:
             return max(escape_options)[2]
         return Action.UP
-
-    def choose_action(self, state: GameState) -> Action:
-        """Return the lowest-risk weighted-Dijkstra pellet route action."""
-        return self._route_action(state)
